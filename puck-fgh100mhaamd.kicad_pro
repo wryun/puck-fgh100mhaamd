@@ -371,6 +371,12 @@
       "5V_USB": [
         "Power_HC"
       ],
+      "5V_FEM_RAW": [
+        "Power_HC"
+      ],
+      "BOOST_SW": [
+        "Power_HC"
+      ],
       "VDD_FEM": [
         "Power_HC"
       ],

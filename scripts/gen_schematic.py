@@ -74,14 +74,14 @@ def pin_world(sym_pins: dict[str, tuple[float, float]], sx: float, sy: float, ro
 
 def load_embedded_symbols() -> tuple[list[str], dict[str, dict[str, tuple[float, float]]]]:
     sources = [
-        (SYS_SYM_DIR / "Device.kicad_sym", "Device", ["R", "C", "L", "FerriteBead", "Crystal", "LED"]),
+        (SYS_SYM_DIR / "Device.kicad_sym", "Device", ["R", "C", "L", "FerriteBead", "Crystal", "LED", "D_Zener"]),
         (SYS_SYM_DIR / "Connector.kicad_sym", "Connector", ["Conn_Coaxial", "USB_C_Receptacle_USB2.0_16P"]),
         (SYS_SYM_DIR / "Connector_Generic.kicad_sym", "Connector_Generic", ["Conn_01x06", "Conn_02x08_Odd_Even"]),
         (SYS_SYM_DIR / "Mechanical.kicad_sym", "Mechanical", ["MountingHole", "Fiducial"]),
         (SYS_SYM_DIR / "Switch.kicad_sym", "Switch", ["SW_Push"]),
         (SYS_SYM_DIR / "power.kicad_sym", "power", ["+3V3", "GND", "PWR_FLAG"]),
         (SYS_SYM_DIR / "MCU_WCH_CH32V3.kicad_sym", "MCU_WCH_CH32V3", ["CH32V30xRxTx"]),
-        (LOCAL_SYM_PATH, "puck_fgh100mhaamd", ["FGH100M-H", "SY8089AAAC"]),
+        (LOCAL_SYM_PATH, "puck_fgh100mhaamd", ["FGH100M-H", "SY8089AAAC", "TPS61023DRLR"]),
     ]
     blocks: list[str] = []
     pin_map: dict[str, dict[str, tuple[float, float]]] = {}
@@ -406,10 +406,13 @@ def main() -> None:
     # Sheet section frames (A3 landscape 420 x 297 mm)
     # ------------------------------------------------------------------
     b.rect(12.70, 12.70, 119.38, 104.14)
-    b.text("1. USB-C High-Speed Port (H2) & ESD Protection", 15.24, 17.78)
+    b.text("1. USB-C High-Speed Port (H2), ESD & 5V Surge TVS", 15.24, 17.78)
 
-    b.rect(12.70, 109.22, 119.38, 223.52)
+    b.rect(12.70, 109.22, 119.38, 215.90)
     b.text("2. 3.3V Synchronous Buck Regulator (SY8089AAAC)", 15.24, 114.30)
+
+    b.rect(12.70, 218.44, 119.38, 287.02)
+    b.text("2B. 5.05V Synchronous Boost for VDD_FEM (TPS61023)", 15.24, 223.52)
 
     b.rect(124.46, 12.70, 266.70, 279.40)
     b.text("3. CH32V305RBT6 MCU, 8 MHz XTAL, Reset/Boot & 3 LEDs", 127.00, 17.78)
@@ -421,9 +424,19 @@ def main() -> None:
     b.text("5. FGH100M-H Control, Pull-Downs & MMDEBUG Header", 274.32, 187.96)
 
     # ------------------------------------------------------------------
-    # Section 1: H2 (USB-HS) + USBLC6-2SC6 ESD + CC Pull-Downs
+    # Section 1: H2 (USB-HS) + USBLC6-2SC6 ESD + CC Pull-Downs + 5V Surge TVS D6
     # ------------------------------------------------------------------
     b.add_usbc_port("H2", "U4", "C4", "R60", "R61", 58.42, "5V_USB", "USB_HS_N", "USB_HS_P", add_pwr_flags=True)
+    d6 = b.symbol(
+        "Device:D_Zener", "D6", "SMAJ5.0A", 104.14, 86.36, rot=270,
+        footprint="Diode_SMD:D_SMA", mpn="SMAJ5.0A", lcsc="C140902",
+        desc="5V 400W Unidirectional Surge TVS Diode, SMA (DO-214AC)",
+        ref_offset=(2.5, -1.5), val_offset=(2.5, 1.5), justify="left",
+    )
+    b.wire(d6["1"][0], d6["1"][1], d6["1"][0], d6["1"][1] - 2.54)
+    b.label("5V_USB", d6["1"][0], d6["1"][1] - 2.54)
+    b.wire(d6["2"][0], d6["2"][1], d6["2"][0], d6["2"][1] + 2.54)
+    b.add_pwr("GND", d6["2"][0], d6["2"][1] + 2.54)
 
     # ------------------------------------------------------------------
     # Section 2: SY8089AAAC 3.3V Buck Regulator U3
@@ -446,8 +459,8 @@ def main() -> None:
 
     l1 = b.symbol(
         "Device:L", "L1", "2.2uH", 88.90, 162.56 + dy, rot=90,
-        footprint="Inductor_SMD:L_Changjiang_FNR3015S", mpn="FNR3015S2R2MT", lcsc="C167747",
-        desc="2.2uH 2.0A 3015 Shielded Power Inductor", ref_offset=(0, -2.54), val_offset=(0, 2.54), justify="center",
+        footprint="Inductor_SMD:L_Changjiang_FNR4018S", mpn="CMLO0420H2R2MTT", lcsc="C438930",
+        desc="2.2uH 3A (5A Isat) 4020 Shielded Power Inductor", ref_offset=(0, -2.54), val_offset=(0, 2.54), justify="center",
     )
     b.wire(u3["3"][0], u3["3"][1], l1["1"][0], l1["1"][1])
     b.label("BUCK_LX", 78.74, l1["1"][1])
@@ -468,13 +481,57 @@ def main() -> None:
     b.add_passive_v("Device:C", "C5", "22pF", "Capacitor_SMD:C_0402_1005Metric", "0402CG220J500NT", "22pF 50V C0G 0402", 96.52, 187.96 + dy, "+3V3", "BUCK_FB", lcsc="C1555")
     b.add_passive_v("Device:R", "R1", "22k", "Resistor_SMD:R_0402_1005Metric", "0402WGF2202TCE", "22k 1% 0402", 83.82, 208.28 + dy, "BUCK_FB", "GND", lcsc="C25768")
 
-    b.add_passive_v("Device:C", "C3", "10uF", "Capacitor_SMD:C_0603_1608Metric", "CL10A106KP8NNNC", "10uF 10V X5R 0603", 25.40, 215.90 + dy, "5V_USB", "GND", lcsc="C19702")
+    b.add_passive_v("Device:C", "C3", "10uF", "Capacitor_SMD:C_0805_2012Metric", "CL21A106KAYNNNE", "10uF 25V X5R 0805", 25.40, 215.90 + dy, "5V_USB", "GND", lcsc="C15850")
     b.add_passive_v("Device:C", "C19", "100nF", "Capacitor_SMD:C_0402_1005Metric", "CL05B104KO5NNNC", "100nF 16V X7R 0402", 38.10, 215.90 + dy, "5V_USB", "GND", lcsc="C1525")
     b.add_passive_v("Device:R", "R67", "1R", "Resistor_SMD:R_0603_1608Metric", "0603WAF100KT5E", "1R 1% 0603 (RC Snubber)", 53.34, 205.74 + dy, "5V_USB", "SNUB_5V", lcsc="C22936")
     b.add_passive_v("Device:C", "C29", "10uF", "Capacitor_SMD:C_0805_2012Metric", "CL21A106KAYNNNE", "10uF 25V X5R 0805", 53.34, 223.52 + dy, "SNUB_5V", "GND", lcsc="C15850")
     b.add_passive_v("Device:C", "C28", "10uF", "Capacitor_SMD:C_0603_1608Metric", "CL10A106KP8NNNC", "10uF 10V X5R 0603", 68.58, 215.90 + dy, "+3V3", "GND", lcsc="C19702")
     b.add_passive_v("Device:C", "C8", "10uF", "Capacitor_SMD:C_0603_1608Metric", "CL10A106KP8NNNC", "10uF 10V X5R 0603", 99.06, 215.90 + dy, "+3V3", "GND", lcsc="C19702")
     b.add_passive_v("Device:C", "C20", "100nF", "Capacitor_SMD:C_0402_1005Metric", "CL05B104KO5NNNC", "100nF 16V X7R 0402", 111.76, 215.90 + dy, "+3V3", "GND", lcsc="C1525")
+
+    # ------------------------------------------------------------------
+    # Section 2B: TPS61023DRLR +3V3 -> 5.05V Synchronous Boost for VDD_FEM
+    # ------------------------------------------------------------------
+    u5 = b.symbol(
+        "puck_fgh100mhaamd:TPS61023DRLR", "U5", "TPS61023DRLR", 58.42, 246.38,
+        footprint="Package_TO_SOT_SMD:SOT-563", mpn="TPS61023DRLR", lcsc="C919459",
+        desc="3.7A Synchronous Boost Converter 3.3V->5.05V, SOT-563",
+        ref_offset=(-7.62, -10.16), val_offset=(7.62, -10.16),
+    )
+    b.wire(u5["3"][0], u5["3"][1], 40.64, u5["3"][1])
+    b.wire(40.64, u5["3"][1], 38.10, u5["3"][1])
+    b.wire(u5["2"][0], u5["2"][1], 40.64, u5["2"][1])
+    b.wire(40.64, u5["2"][1], 40.64, u5["3"][1])
+    b.junction(40.64, u5["3"][1])
+    b.add_pwr("+3V3", 38.10, u5["3"][1], rot=90)
+    b.wire(u5["4"][0], u5["4"][1], u5["4"][0], 261.62)
+    b.add_pwr("GND", u5["4"][0], 261.62)
+
+    b.wire(u5["1"][0], u5["1"][1], 40.64, u5["1"][1])
+    b.label("BOOST_FB", 40.64, u5["1"][1], rot=180)
+
+    b.wire(u5["6"][0], u5["6"][1], 88.90, u5["6"][1])
+    b.label("5V_FEM_RAW", 88.90, u5["6"][1])
+
+    l3 = b.symbol(
+        "Device:L", "L3", "2.2uH", 81.28, u5["5"][1], rot=90,
+        footprint="Inductor_SMD:L_Changjiang_FNR4018S", mpn="CMLO0420H2R2MTT", lcsc="C438930",
+        desc="2.2uH 3A (5A Isat) 4020 Shielded Power Inductor", ref_offset=(0, -2.54), val_offset=(0, 2.54), justify="center",
+    )
+    b.wire(u5["5"][0], u5["5"][1], l3["1"][0], l3["1"][1])
+    b.label("BOOST_SW", 73.66, l3["1"][1])
+    b.wire(l3["2"][0], l3["2"][1], 91.44, l3["2"][1])
+    b.add_pwr("+3V3", 91.44, l3["2"][1], rot=270)
+
+    # Vout = 0.595 V * (1 + 75k / 10k) = 5.0575 V
+    b.add_passive_v("Device:R", "R69", "75k", "Resistor_SMD:R_0402_1005Metric", "0402WGF7502TCE", "75k 1% 0402", 109.22, 236.22, "5V_FEM_RAW", "BOOST_FB", lcsc="C25798")
+    b.add_passive_v("Device:R", "R70", "10k", "Resistor_SMD:R_0402_1005Metric", "0402WGF1002TCE", "10k 1% 0402", 109.22, 254.00, "BOOST_FB", "GND", lcsc="C25744")
+
+    b.add_passive_v("Device:C", "C30", "10uF",  "Capacitor_SMD:C_0603_1608Metric", "CL10A106KP8NNNC", "10uF 10V X5R 0603", 20.32, 274.32, "+3V3",       "GND", lcsc="C19702")
+    b.add_passive_v("Device:C", "C31", "100nF", "Capacitor_SMD:C_0402_1005Metric", "CL05B104KO5NNNC", "100nF 16V X7R 0402", 33.02, 274.32, "+3V3",      "GND", lcsc="C1525")
+    b.add_passive_v("Device:C", "C32", "10uF",  "Capacitor_SMD:C_0805_2012Metric", "CL21A106KAYNNNE", "10uF 25V X5R 0805", 68.58, 274.32, "5V_FEM_RAW", "GND", lcsc="C15850")
+    b.add_passive_v("Device:C", "C33", "10uF",  "Capacitor_SMD:C_0805_2012Metric", "CL21A106KAYNNNE", "10uF 25V X5R 0805", 81.28, 274.32, "5V_FEM_RAW", "GND", lcsc="C15850")
+    b.add_passive_v("Device:C", "C34", "100nF", "Capacitor_SMD:C_0402_1005Metric", "CL05B104KO5NNNC", "100nF 16V X7R 0402", 93.98, 274.32, "5V_FEM_RAW","GND", lcsc="C1525")
 
     # ------------------------------------------------------------------
     # Section 3: CH32V305RBT6 U2, XTAL X1, Reset/Boot, Decoupling, LEDs
@@ -510,6 +567,7 @@ def main() -> None:
         "7": "MCU_NRST", "60": "MCU_BOOT0", "28": "MCU_BOOT1",
         "17": "LED_USB", "20": "LED_SDIO", "21": "LED_ACT",
         "26": "MM_RESET_N", "27": "MM_WAKE", "29": "MM_BUSY",
+        "30": "MM_GPIO3",
         "39": "MCU_SD_D0", "40": "MCU_SD_D1", "51": "MCU_SD_D2",
         "52": "MCU_SD_D3", "53": "MCU_SD_CLK", "54": "MCU_SD_CMD",
         "58": "USB_HS_N", "59": "USB_HS_P",
@@ -518,7 +576,7 @@ def main() -> None:
     }
     unused_u2 = {
         "2", "3", "4", "8", "9", "10", "11", "14", "15", "16", "22", "23",
-        "24", "25", "30", "33", "34", "35", "36", "37", "38", "41", "43",
+        "24", "25", "33", "34", "35", "36", "37", "38", "41", "43",
         "44", "45", "50", "55", "56", "57", "61", "62",
     }
     for pnum, net in u2_nets.items():
@@ -681,10 +739,10 @@ def main() -> None:
         ref_offset=(0, -3.0), val_offset=(0, 3.0), justify="center",
     )
 
-    # VDD_FEM (5V_USB -> L2) + PWR_FLAG + RC Snubber + Decoupling
+    # VDD_FEM (5V_FEM_RAW -> L2) + PWR_FLAG + RC Snubber + Decoupling
     b.add_series_h(
         "Device:FerriteBead", "L2", "120R@100MHz", "Inductor_SMD:L_0603_1608Metric",
-        "BLM18PG121SN1D", "120 Ohm @ 100MHz 2A 0603 Ferrite Bead", 289.56, 129.54, "5V_USB", "VDD_FEM",
+        "BLM18PG121SN1D", "120 Ohm @ 100MHz 2A 0603 Ferrite Bead", 289.56, 129.54, "5V_FEM_RAW", "VDD_FEM",
         lcsc="C14709",
     )
     b.wire(312.42, 129.54, 317.50, 129.54)

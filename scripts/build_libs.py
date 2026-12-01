@@ -217,6 +217,34 @@ def write_symbol_lib() -> None:
         '\t)'
     )
 
+    tps61023_sym = (
+        '\t(symbol "TPS61023DRLR"\n'
+        '\t\t(pin_names (offset 1.016))\n'
+        '\t\t(exclude_from_sim no)\n'
+        '\t\t(in_bom yes)\n'
+        '\t\t(on_board yes)\n'
+        '\t\t(property "Reference" "U" (at -7.62 8.89 0) (effects (font (size 1.27 1.27)) (justify left)))\n'
+        '\t\t(property "Value" "TPS61023DRLR" (at 7.62 8.89 0) (effects (font (size 1.27 1.27)) (justify right)))\n'
+        '\t\t(property "Footprint" "Package_TO_SOT_SMD:SOT-563" (at 0 -8.89 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        '\t\t(property "Datasheet" "https://www.ti.com/lit/ds/symlink/tps61023.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        '\t\t(property "Description" "3.7A Synchronous Boost Converter 3.3V->5.05V, SOT-563" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        '\t\t(symbol "TPS61023DRLR_0_1"\n'
+        '\t\t\t(rectangle (start -7.62 7.62) (end 7.62 -7.62) (stroke (width 0.254) (type default)) (fill (type background)))\n'
+        '\t\t)\n'
+        '\t\t(symbol "TPS61023DRLR_1_1"\n'
+        + "\n".join([
+            _pin_sexp("VIN",  "3", "power_in",  -12.70,  5.08,   0),
+            _pin_sexp("EN",   "2", "input",     -12.70,  0.00,   0),
+            _pin_sexp("FB",   "1", "input",     -12.70, -5.08,   0),
+            _pin_sexp("VOUT", "6", "power_out",  12.70,  5.08, 180),
+            _pin_sexp("SW",   "5", "passive",    12.70, -2.54, 180),
+            _pin_sexp("GND",  "4", "power_in",    0.00,-12.70,  90),
+        ]) + "\n"
+        '\t\t)\n'
+        '\t\t(embedded_fonts no)\n'
+        '\t)'
+    )
+
     content = (
         '(kicad_symbol_lib\n'
         '\t(version 20241209)\n'
@@ -224,6 +252,7 @@ def write_symbol_lib() -> None:
         '\t(generator_version "9.0")\n'
         + fgh_sym + "\n"
         + sy8089_sym + "\n"
+        + tps61023_sym + "\n"
         ')\n'
     )
     SYM_PATH.write_text(content)

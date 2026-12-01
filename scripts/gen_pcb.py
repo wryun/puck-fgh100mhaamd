@@ -25,7 +25,7 @@ NET_PATH = Path("/tmp/puck_sch.net")
 SYS_FP_DIR = Path("/usr/share/kicad/footprints")
 LOCAL_FP_DIR = HW_DIR / "libs" / "puck_fgh100mhaamd.pretty"
 
-BOARD_W = 54.0
+BOARD_W = 62.0
 BOARD_H = 37.0
 CORNER_R = 2.0
 
@@ -762,8 +762,8 @@ def run_pre() -> None:
     pb.place("U1", 13.40, 15.00, rot=0, hide_silk_ref=True)
 
     # Global Optical Fiducials (3 asymmetric corners, F.Cu)
-    pb.place("FID1", 51.60,  4.40, rot=0, hide_silk_ref=True)
-    pb.place("FID2", 51.60, 34.80, rot=0, hide_silk_ref=True)
+    pb.place("FID1", 59.60,  4.40, rot=0, hide_silk_ref=True)
+    pb.place("FID2", 59.60, 34.80, rot=0, hide_silk_ref=True)
     pb.place("FID3",  2.10, 27.00, rot=0, hide_silk_ref=True)
 
     # Left of U1: VDD_FEM filter (0805 C11/C12 + 0603 R68 RC snubber) & U1 control passives
@@ -783,8 +783,8 @@ def run_pre() -> None:
     pb.place("R15",  9.50, 23.80, rot=180)
     pb.place("R16",  9.50, 25.60, rot=180)
     pb.place("R17",  9.50, 27.40, rot=180)
-    pb.place("R18", 16.50, 28.40, rot=180)
-    pb.place("R26", 16.50, 30.00, rot=180)
+    pb.place("R18", 16.50, 28.00, rot=180)
+    pb.place("R26", 16.50, 30.20, rot=180)
     pb.place("C14", 15.00, 22.90, rot=0)
     pb.place("C15", 18.00, 25.00, rot=0)
     pb.place("C16", 18.00, 26.40, rot=0)
@@ -828,8 +828,8 @@ def run_pre() -> None:
     pb.place("U2", 35.00, 14.50, rot=180, hide_silk_ref=False, silk_ref_offset=(0.0, 0.0), silk_ref_size=0.80)
 
     # Around U2: VDD decoupling (tightened to pins) & MCU_BOOT1 pull-down
-    pb.place("C21", 30.00,  6.40, rot=0)
-    pb.place("R9",  32.60,  6.40, rot=0)
+    pb.place("C21", 29.20,  6.40, rot=0)
+    pb.place("R9",  34.60,  6.40, rot=0)
     pb.place("C23", 37.80,  6.60, rot=0)
     pb.place("C22", 42.45, 11.60, rot=90)
     pb.place("C24", 26.80, 10.00, rot=0)
@@ -844,24 +844,36 @@ def run_pre() -> None:
     pb.place("C17", 45.00, 20.60, rot=270)
 
     # Top-Right: WCH-Link 1x6 2.54mm THT header J2 (DNP)
-    pb.place("J2", 33.50, 2.80, rot=90, hide_silk_ref=False, silk_ref_offset=(-2.6, 0.0), silk_ref_size=0.65)
+    pb.place("J2", 41.00, 2.80, rot=90, hide_silk_ref=False, silk_ref_offset=(-2.6, 0.0), silk_ref_size=0.65)
 
     # Right Edge: BOOT Tactile Switch SW1 (TS-1187A-B-A-B, JLCPCB Basic C318884) + BOOT0 pull-down R8
-    pb.place("SW1", 50.20, 12.20, rot=90, hide_silk_ref=True)
-    pb.place("R8",  48.80, 18.00, rot=0)
+    pb.place("SW1", 58.20, 12.20, rot=90, hide_silk_ref=True)
+    pb.place("R8",  56.80, 17.40, rot=0)
 
-    # Bottom Edge: Main USB-HS Port H2 (rot=0) + USBLC6 U4 (rot=90) + CC1/CC2 + C4
+    # Bottom Edge: Main USB-HS Port H2 (flush at Y=37.00, rot=0) + USBLC6 U4 + 5V Surge TVS D6 + CC1/CC2 + C4
     pb.place("U4",  35.50, 24.40, rot=90, hide_silk_ref=True)
     pb.place("C4",  39.00, 24.40, rot=0)
     pb.place("R60", 26.80, 29.40, rot=180)
-    pb.place("R61", 42.20, 28.60, rot=0)
-    pb.place("H2",  35.50, 32.85, rot=0, hide_silk_ref=False, silk_ref_offset=(6.3, 1.55), silk_ref_size=0.65)
+    pb.place("R61", 42.20, 28.80, rot=0)
+    pb.place("D6",  23.50, 32.00, rot=180, hide_silk_ref=True)
+    h2_fp = pb.place("H2",  35.50, 33.35, rot=0, hide_silk_ref=False, silk_ref_offset=(6.3, 1.05), silk_ref_size=0.65)
+    # Trim H2's front F.SilkS segments so flush Edge_Cuts placement (Y=37.00) does not clip silkscreen
+    for gi in list(h2_fp.GraphicalItems()):
+        if gi.GetLayer() == pcbnew.F_SilkS:
+            sy = pcbnew.ToMM(gi.GetStart().y)
+            ey = pcbnew.ToMM(gi.GetEnd().y)
+            if sy > 36.85 and ey > 36.85:
+                h2_fp.Remove(gi)
+            elif ey > 36.85:
+                gi.SetEnd(mm(pcbnew.ToMM(gi.GetEnd().x), 36.85))
+            elif sy > 36.85:
+                gi.SetStart(mm(pcbnew.ToMM(gi.GetStart().x), 36.85))
 
     # Bottom-Right Bay: SY8089AAAC 3.3V Buck stage (>35 mm from U1 and RF)
-    pb.place("C3",  42.60, 23.60, rot=270)
+    pb.place("C3",  42.40, 23.60, rot=270)
     pb.place("C19", 44.20, 23.60, rot=270)
     pb.place("U3",  47.00, 23.60, rot=180, hide_silk_ref=True)
-    pb.place("L1",  51.30, 23.60, rot=0)
+    pb.place("L1",  51.50, 23.60, rot=0)
     pb.place("C8",  51.30, 27.30, rot=180)
     pb.place("C28", 51.30, 29.30, rot=180)
     pb.place("C20", 51.30, 31.10, rot=180)
@@ -870,6 +882,17 @@ def run_pre() -> None:
     pb.place("R2",  47.90, 28.00, rot=180)
     pb.place("R67", 43.20, 32.20, rot=0)
     pb.place("C29", 47.70, 32.20, rot=0)
+
+    # Far-Right Bay: TPS61023DRLR +3V3 -> 5.05V Synchronous Boost for VDD_FEM (>40 mm from U1 and RF)
+    pb.place("C30", 54.70, 21.40, rot=270)
+    pb.place("L3",  58.20, 21.40, rot=180)
+    pb.place("U5",  57.80, 26.20, rot=90, hide_silk_ref=True)
+    pb.place("C31", 60.00, 26.90, rot=270)
+    pb.place("R69", 55.40, 29.00, rot=0)
+    pb.place("R70", 57.80, 29.00, rot=0)
+    pb.place("C34", 55.00, 31.00, rot=0)
+    pb.place("C32", 55.40, 33.20, rot=0)
+    pb.place("C33", 55.40, 35.30, rot=0)
 
     pb.assert_no_courtyard_overlaps()
 
@@ -909,11 +932,11 @@ def run_pre() -> None:
     # Lock H2.A5 CC1 escape under H2.B7/A7 bridge to R60.1
     h2_a5 = pb.pad_xy("H2", "A5")
     r60_1 = pb.pad_xy("R60", "1")
-    pb.seg("Net-(H2-CC1)", [h2_a5, (h2_a5[0], 31.80)], width=0.18, locked=True)
-    pb.via("Net-(H2-CC1)", h2_a5[0], 31.80, dia=0.55, drill=0.30, locked=True)
-    pb.seg("Net-(H2-CC1)", [(h2_a5[0], 31.80), (28.00, 31.80)], width=0.18, layer=pcbnew.B_Cu, locked=True)
-    pb.via("Net-(H2-CC1)", 28.00, 31.80, dia=0.55, drill=0.30, locked=True)
-    pb.seg("Net-(H2-CC1)", [(28.00, 31.80), (28.00, 30.10), r60_1], width=0.18, locked=True)
+    pb.seg("Net-(H2-CC1)", [h2_a5, (h2_a5[0], 32.30)], width=0.18, locked=True)
+    pb.via("Net-(H2-CC1)", h2_a5[0], 32.30, dia=0.55, drill=0.30, locked=True)
+    pb.seg("Net-(H2-CC1)", [(h2_a5[0], 32.30), (28.00, 32.30)], width=0.18, layer=pcbnew.B_Cu, locked=True)
+    pb.via("Net-(H2-CC1)", 28.00, 32.30, dia=0.55, drill=0.30, locked=True)
+    pb.seg("Net-(H2-CC1)", [(28.00, 32.30), (28.00, 30.10), r60_1], width=0.18, locked=True)
 
     # C. BOOT Tactile Switch SW1 dual-pad bridges (+3V3 & MCU_BOOT0)
     sw1_1 = pb.pad_xys("SW1", "1")
@@ -948,12 +971,12 @@ def run_pre() -> None:
     pb.seg("BUCK_FB", [r1_1, (46.40, r1_1[1]), (47.20, c5_2[1]), c5_2], width=0.18, locked=True)
     pb.seg("BUCK_FB", [c5_2, r2_2], width=0.18, locked=True)
 
-    pb.seg("+3V3", [l1_2, (52.70, l1_2[1]), (52.70, c8_1[1]), c8_1], width=0.45, locked=True)
-    pb.seg("+3V3", [(52.70, c8_1[1]), (52.70, c28_1[1]), c28_1], width=0.45, locked=True)
-    pb.seg("+3V3", [(52.70, c28_1[1]), (52.70, c20_1[1]), c20_1], width=0.40, locked=True)
-    pb.via("+3V3", 52.70, 25.50, dia=0.65, drill=0.35, locked=True)
+    pb.seg("+3V3", [l1_2, (53.10, l1_2[1]), (53.10, 26.35), (53.10, c8_1[1]), c8_1], width=0.45, locked=True)
+    pb.seg("+3V3", [(53.10, c8_1[1]), (53.10, c28_1[1]), c28_1], width=0.45, locked=True)
+    pb.seg("+3V3", [(53.10, c28_1[1]), (53.10, c20_1[1]), c20_1], width=0.40, locked=True)
+    pb.via("+3V3", 53.10, 26.35, dia=0.65, drill=0.35, locked=True)
 
-    # F. Power Distribution: H2 VBUS -> 5V_USB -> Buck & VDD_FEM (with RC snubbers)
+    # F. Power Distribution: H2 VBUS -> D6 TVS -> 5V_USB -> Buck U3; +3V3 -> Boost U5 -> 5V_FEM_RAW -> L2 -> VDD_FEM
     u4_5 = pb.pad_xy("U4", "5")
     pb.seg("5V_USB", [u4_5, (35.50, 24.40)], width=0.25, locked=True)
     pb.via("5V_USB", 35.50, 24.40, dia=0.55, drill=0.30, locked=True)
@@ -963,21 +986,25 @@ def run_pre() -> None:
     pb.via("5V_USB", 38.30, 23.60, dia=0.55, drill=0.30, locked=True)
 
     h2_vbus = pb.pad_xys("H2", "A4") + pb.pad_xys("H2", "B4")
-    h2_va = h2_vbus[0]   # (33.05, 28.805)
-    h2_vb = h2_vbus[1]   # (37.95, 28.805)
-    pb.seg("5V_USB", [h2_va, (33.05, 27.55)], width=0.45, locked=True)
-    pb.via("5V_USB", 33.05, 27.55, dia=0.65, drill=0.35, locked=True)
-    pb.seg("5V_USB", [h2_vb, (37.95, 27.55)], width=0.45, locked=True)
-    pb.via("5V_USB", 37.95, 27.55, dia=0.65, drill=0.35, locked=True)
+    h2_va = h2_vbus[0]   # (33.05, 29.305)
+    h2_vb = h2_vbus[1]   # (37.95, 29.305)
+    pb.seg("5V_USB", [h2_va, (33.05, 28.05)], width=0.45, locked=True)
+    pb.via("5V_USB", 33.05, 28.05, dia=0.65, drill=0.35, locked=True)
+    pb.seg("5V_USB", [h2_vb, (37.95, 28.05)], width=0.45, locked=True)
+    pb.via("5V_USB", 37.95, 28.05, dia=0.65, drill=0.35, locked=True)
+
+    d6_1 = pb.pad_xy("D6", "1")
+    pb.seg("5V_USB", [d6_1, (25.50, 30.35)], width=0.50, locked=True)
+    pb.via("5V_USB", 25.50, 30.35, dia=0.65, drill=0.35, locked=True)
 
     c3_1 = pb.pad_xy("C3", "1")
     c19_1 = pb.pad_xy("C19", "1")
     u3_4 = pb.pad_xy("U3", "4")
     u3_1 = pb.pad_xy("U3", "1")
-    pb.seg("5V_USB", [c3_1, (42.60, 22.00), (c19_1[0], 22.00), c19_1], width=0.40, locked=True)
-    pb.seg("5V_USB", [(c19_1[0], 22.00), (u3_4[0], 22.00), u3_4], width=0.40, locked=True)
-    pb.seg("5V_USB", [(42.60, 22.00), (42.60, 21.20)], width=0.40, locked=True)
-    pb.via("5V_USB", 42.60, 21.20, dia=0.65, drill=0.35, locked=True)
+    pb.seg("5V_USB", [c3_1, (42.40, 21.85), (c19_1[0], 21.85), c19_1], width=0.40, locked=True)
+    pb.seg("5V_USB", [(c19_1[0], 21.85), (u3_4[0], 21.85), u3_4], width=0.40, locked=True)
+    pb.seg("5V_USB", [(42.40, 21.85), (42.40, 21.05)], width=0.40, locked=True)
+    pb.via("5V_USB", 42.40, 21.05, dia=0.65, drill=0.35, locked=True)
     pb.seg("5V_USB", [u3_1, (48.85, u3_1[1]), (48.85, 25.60)], width=0.22, locked=True)
     pb.via("5V_USB", 48.85, 25.60, dia=0.55, drill=0.30, locked=True)
 
@@ -989,19 +1016,56 @@ def run_pre() -> None:
     pb.via("5V_USB", 41.50, r67_1[1], dia=0.65, drill=0.35, locked=True)
     pb.seg("SNUB_5V", [r67_2, c29_1], width=0.45, locked=True)
 
+    # B.Cu 5V_USB distribution (H2 <-> D6 TVS / U4.5 / C4.1 / C3 / U3 / R67; explicit shared T-vertices)
+    pb.seg("5V_USB", [(35.50, 24.40), (37.50, 24.40), (38.30, 23.60)], width=0.55, layer=pcbnew.B_Cu, locked=True)
+    pb.seg("5V_USB", [(38.30, 23.60), (42.40, 23.60), (42.40, 21.05)], width=0.65, layer=pcbnew.B_Cu, locked=True)
+    pb.seg("5V_USB", [(42.40, 23.60), (42.40, 25.60), (48.85, 25.60)], width=0.50, layer=pcbnew.B_Cu, locked=True)
+    pb.seg("5V_USB", [(42.40, 25.60), (41.50, 26.50), (41.50, r67_1[1])], width=0.50, layer=pcbnew.B_Cu, locked=True)
+    pb.seg("5V_USB", [(37.50, 24.40), (37.50, 28.05), (37.95, 28.05)], width=0.55, layer=pcbnew.B_Cu, locked=True)
+    pb.seg("5V_USB", [(37.50, 28.05), (36.50, 29.05), (34.05, 29.05), (33.05, 28.05)], width=0.55, layer=pcbnew.B_Cu, locked=True)
+    pb.seg("5V_USB", [(33.05, 28.05), (27.80, 28.05), (25.50, 30.35)], width=0.55, layer=pcbnew.B_Cu, locked=True)
+
+    # E2. TPS61023DRLR +3V3 -> 5.05V Synchronous Boost stage (U5, L3, R69/R70, C30..C34)
+    u5_1 = pb.pad_xy("U5", "1")  # BOOST_FB
+    u5_2 = pb.pad_xy("U5", "2")  # EN (+3V3)
+    u5_3 = pb.pad_xy("U5", "3")  # VIN (+3V3)
+    u5_5 = pb.pad_xy("U5", "5")  # BOOST_SW
+    u5_6 = pb.pad_xy("U5", "6")  # 5V_FEM_RAW
+    l3_1 = pb.pad_xy("L3", "1")  # BOOST_SW
+    l3_2 = pb.pad_xy("L3", "2")  # +3V3
+    c30_1 = pb.pad_xy("C30", "1")
+    c31_1 = pb.pad_xy("C31", "1")
+    c32_1 = pb.pad_xy("C32", "1")
+    c33_1 = pb.pad_xy("C33", "1")
+    c34_1 = pb.pad_xy("C34", "1")
+    r69_1 = pb.pad_xy("R69", "1")
+    r69_2 = pb.pad_xy("R69", "2")
+    r70_1 = pb.pad_xy("R70", "1")
+
+    pb.seg("BOOST_SW", [u5_5, (u5_5[0], 24.00), (59.70, 24.00), (59.70, l3_1[1]), l3_1], width=0.35, locked=True)
+    pb.seg("+3V3", [c30_1, (l3_2[0], c30_1[1]), l3_2], width=0.45, locked=True)
+    pb.via("+3V3", c30_1[0], 19.65, dia=0.65, drill=0.35, locked=True)
+    pb.seg("+3V3", [c30_1, (c30_1[0], 19.65)], width=0.45, locked=True)
+    pb.seg("+3V3", [u5_2, u5_3, (59.10, u5_3[1]), (59.60, c31_1[1]), c31_1], width=0.25, locked=True)
+    pb.via("+3V3", 60.90, c31_1[1], dia=0.55, drill=0.30, locked=True)
+    pb.seg("+3V3", [c31_1, (60.90, c31_1[1])], width=0.30, locked=True)
+
+    pb.seg("BOOST_FB", [u5_1, (u5_1[0], r70_1[1]), r70_1], width=0.18, locked=True)
+    pb.seg("BOOST_FB", [r70_1, r69_2], width=0.18, locked=True)
+
+    pb.seg("5V_FEM_RAW", [u5_6, (55.90, u5_6[1]), (54.92, 26.47), r69_1], width=0.35, locked=True)
+    pb.seg("5V_FEM_RAW", [r69_1, (54.52, 29.40), c34_1], width=0.45, locked=True)
+    pb.seg("5V_FEM_RAW", [c34_1, (54.45, 31.07), c32_1, c33_1], width=0.50, locked=True)
+    pb.seg("5V_FEM_RAW", [c32_1, (53.50, c32_1[1])], width=0.50, locked=True)
+    pb.via("5V_FEM_RAW", 53.50, c32_1[1], dia=0.65, drill=0.35, locked=True)
+
     l2_1 = pb.pad_xy("L2", "1")
     l2_2 = pb.pad_xy("L2", "2")
-    pb.seg("5V_USB", [l2_1, (1.80, l2_1[1]), (1.80, 13.70)], width=0.50, locked=True)
-    pb.via("5V_USB", 1.80, 13.70, dia=0.65, drill=0.35, locked=True)
+    pb.seg("5V_FEM_RAW", [l2_1, (1.80, l2_1[1]), (1.80, 13.70)], width=0.50, locked=True)
+    pb.via("5V_FEM_RAW", 1.80, 13.70, dia=0.65, drill=0.35, locked=True)
 
-    # B.Cu 5V_USB trunk (H2 -> U4.5 / C4.1 -> C3 / U3 / R67 -> L2.1; explicit shared T-vertices)
-    pb.seg("5V_USB", [(35.50, 24.40), (37.50, 24.40), (38.30, 23.60)], width=0.55, layer=pcbnew.B_Cu, locked=True)
-    pb.seg("5V_USB", [(38.30, 23.60), (42.60, 23.60), (42.60, 21.20)], width=0.65, layer=pcbnew.B_Cu, locked=True)
-    pb.seg("5V_USB", [(42.60, 23.60), (42.60, 25.60), (48.85, 25.60)], width=0.50, layer=pcbnew.B_Cu, locked=True)
-    pb.seg("5V_USB", [(42.60, 25.60), (41.50, 26.70), (41.50, r67_1[1])], width=0.50, layer=pcbnew.B_Cu, locked=True)
-    pb.seg("5V_USB", [(37.50, 24.40), (37.50, 27.55), (37.95, 27.55)], width=0.55, layer=pcbnew.B_Cu, locked=True)
-    pb.seg("5V_USB", [(37.50, 27.55), (36.50, 28.55), (34.05, 28.55), (33.05, 27.55)], width=0.55, layer=pcbnew.B_Cu, locked=True)
-    pb.seg("5V_USB", [(33.05, 27.55), (29.80, 27.55), (27.80, 29.55), (19.00, 29.55), (13.40, 23.95), (1.80, 23.95), (1.80, 13.70)], width=0.70, layer=pcbnew.B_Cu, locked=True)
+    # B.Cu 5V_FEM_RAW trunk (U5 boost out -> south of H2 -> L2.1)
+    pb.seg("5V_FEM_RAW", [(53.50, c32_1[1]), (50.80, 35.90), (24.00, 35.90), (19.00, 30.90), (19.00, 29.50), (13.40, 23.90), (1.80, 23.90), (1.80, 13.70)], width=0.60, layer=pcbnew.B_Cu, locked=True)
 
     # VDD_FEM: L2.2 -> R68 (SNUB_FEM -> C11.1) & C12.1, C13.1, C10.1 -> U1.4
     r68_1 = pb.pad_xy("R68", "1")
@@ -1151,6 +1215,34 @@ def run_pre() -> None:
     pb.via("MM_JTAG_TMS", 8.05, 22.65, dia=0.55, drill=0.30, locked=True)
     pb.seg("MM_JTAG_TMS", [(8.05, 22.65), (8.05, 29.80), (7.60, 30.25), (7.60, 31.17), j1_6], width=0.18, locked=True)
 
+    u1_36 = pb.pad_xy("U1", "36")
+    r10_1 = pb.pad_xy("R10", "1")
+    j1_5 = pb.pad_xy("J1", "5")
+    pb.seg("MM_JTAG_TCK", [u1_36, (13.40, 8.20), (12.90, 7.70), r10_1], width=0.18, locked=True)
+    pb.via("MM_JTAG_TCK", 13.40, 8.20, dia=0.55, drill=0.30, locked=True)
+    pb.seg("MM_JTAG_TCK", [(13.40, 8.20), (13.40, 6.00), (22.15, 6.00), (22.15, 22.10), (22.55, 22.50), (22.55, 23.45), (16.70, 23.45)], width=0.18, layer=pcbnew.B_Cu, locked=True)
+    pb.via("MM_JTAG_TCK", 16.70, 23.45, dia=0.55, drill=0.30, locked=True)
+    pb.seg("MM_JTAG_TCK", [(16.70, 23.45), (16.70, 24.45), (14.40, 26.75), (14.40, 35.10), (7.04, 35.10)], width=0.18, locked=True)
+    pb.via("MM_JTAG_TCK", 7.04, 35.10, dia=0.55, drill=0.30, locked=True)
+    pb.seg("MM_JTAG_TCK", [(7.04, 35.10), j1_5], width=0.18, layer=pcbnew.B_Cu, locked=True)
+
+    u1_8 = pb.pad_xy("U1", "8")
+    r49_2 = pb.pad_xy("R49", "2")
+    c1_1 = pb.pad_xy("C1", "1")
+    j1_8 = pb.pad_xy("J1", "8")
+    u2_26 = pb.pad_xy("U2", "26")
+    pb.seg("MM_RESET_N", [r49_2, (5.31, 17.47), c1_1, (5.58, 17.20)], width=0.18, locked=True)
+    pb.seg("MM_RESET_N", [(5.58, 17.20), u1_8], width=0.18, locked=True)
+    pb.seg("MM_RESET_N", [(5.58, 17.20), (6.95, 17.20), (6.95, 16.30)], width=0.18, locked=True)
+    pb.via("MM_RESET_N", 6.95, 16.30, dia=0.55, drill=0.30, locked=True)
+    pb.seg("MM_RESET_N", [(6.95, 16.30), (7.00, 16.25), (7.00, 9.50), (12.60, 9.50), (12.60, 5.40), (23.60, 5.40)], width=0.18, layer=pcbnew.B_Cu, locked=True)
+    pb.seg("MM_RESET_N", [(23.60, 5.40), (23.60, 2.05), (30.60, 2.05), (30.60, 7.20), (29.70, 8.10), (29.70, 11.75), (34.25, 11.75)], width=0.18, layer=pcbnew.B_Cu, locked=True)
+    pb.via("MM_RESET_N", 34.25, 11.75, dia=0.55, drill=0.30, locked=True)
+    pb.seg("MM_RESET_N", [(34.25, 11.75), u2_26], width=0.18, locked=True)
+    pb.seg("MM_RESET_N", [(23.60, 5.40), (23.60, 21.40), (24.30, 22.10), (24.30, 24.30), (15.20, 24.30)], width=0.18, layer=pcbnew.B_Cu, locked=True)
+    pb.via("MM_RESET_N", 15.20, 24.30, dia=0.55, drill=0.30, locked=True)
+    pb.seg("MM_RESET_N", [(15.20, 24.30), (13.60, 25.90), (13.60, 30.19), (8.31, 30.19), j1_8], width=0.18, locked=True)
+
     # Short locked MM_WAKE route (avoiding top-edge H1 keepout & keeping SDIO/GPIO bay open)
     r48_2 = pb.pad_xy("R48", "2")
     u1_6 = pb.pad_xy("U1", "6")
@@ -1201,10 +1293,16 @@ def run_pre() -> None:
     u2_18_xy = pb.pad_xy("U2", "18")
     u4_2_xy = pb.pad_xy("U4", "2")
     c19_2_xy = pb.pad_xy("C19", "2")
+    c21_2_xy = pb.pad_xy("C21", "2")
+    r9_2_xy = pb.pad_xy("R9", "2")
+    r18_2_xy = pb.pad_xy("R18", "2")
     rsv_boxes = [
         (u2_18_xy[0] + 0.18, u2_18_xy[1] + 1.35, 0.34),
         (u4_2_xy[0], u4_2_xy[1] + 1.02, 0.24),
         (c19_2_xy[0], c19_2_xy[1] + 0.95, 0.24),
+        (c21_2_xy[0], c21_2_xy[1] - 0.95, 0.28),
+        (r9_2_xy[0] + 0.92, r9_2_xy[1], 0.25),
+        (r18_2_xy[0], r18_2_xy[1] + 1.10, 0.25),
     ]
     for rx, ry, hw in rsv_boxes:
         add_keepout(
@@ -1259,7 +1357,7 @@ def run_post() -> None:
 
     # Direct-connect IC, connector & shield GND pads to F.Cu zone so tight pins never trigger starved_thermal
     for fp in board.GetFootprints():
-        if fp.GetReference() in ("U1", "U2", "U3", "U4", "H1", "H2", "J1", "J2"):
+        if fp.GetReference() in ("U1", "U2", "U3", "U4", "U5", "D6", "H1", "H2", "J1", "J2"):
             for pad in fp.Pads():
                 if pad.GetNetname() == "GND":
                     pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
@@ -1322,17 +1420,17 @@ def run_post() -> None:
         pb.place_gnd_via_near("U2", pin, dist=0.95)
 
     gnd_refs = [
-        ("U3", "2"),
+        ("U3", "2"), ("U5", "4"), ("D6", "2"),
         ("C1", "2"), ("C3", "2"), ("C4", "2"), ("C6", "2"), ("C8", "2"),
         ("C10", "2"), ("C11", "2"), ("C12", "2"), ("C13", "2"), ("C14", "2"), ("C15", "2"),
         ("C16", "2"), ("C17", "2"), ("C18", "2"), ("C19", "2"), ("C20", "2"),
         ("C21", "2"), ("C22", "2"), ("C23", "2"), ("C24", "2"), ("C25", "2"), ("C26", "2"),
-        ("C28", "2"), ("C29", "2"),
+        ("C28", "2"), ("C29", "2"), ("C30", "2"), ("C31", "2"), ("C32", "2"), ("C33", "2"), ("C34", "2"),
         ("D1", "1"), ("D4", "1"), ("D5", "1"),
         ("R1", "2"), ("R8", "2"), ("R9", "2"), ("R10", "2"), ("R11", "2"), ("R12", "2"),
         ("R14", "2"), ("R15", "2"), ("R16", "2"), ("R17", "2"), ("R18", "2"), ("R24", "2"),
         ("R26", "2"), ("R27", "2"), ("R28", "2"), ("R29", "2"), ("R47", "2"),
-        ("R58", "2"), ("R60", "2"), ("R61", "2"), ("R63", "2"),
+        ("R58", "2"), ("R60", "2"), ("R61", "2"), ("R63", "2"), ("R70", "2"),
     ]
     for ref, pin in gnd_refs:
         if pb.place_gnd_via_near(ref, pin, dist=0.95):
@@ -1351,7 +1449,7 @@ def run_post() -> None:
     # Perimeter GND stitch vias (keep top-edge LED and WCHLINK legends clear)
     for px in range(6, int(BOARD_W) - 5, 8):
         for py in (0.75, BOARD_H - 0.75):
-            if py < 2.0 and (12.0 <= px <= 24.5 or 31.0 <= px <= 49.0):
+            if py < 2.0 and (12.0 <= px <= 24.5 or 38.5 <= px <= 56.5):
                 continue
             if pb.is_via_clear(float(px), py, "GND"):
                 pb.via("GND", float(px), py)
@@ -1371,15 +1469,15 @@ def run_post() -> None:
     pb.add_silk_text("SDIO",    18.40, 0.78,  size=0.60, thick=0.12)
     pb.add_silk_text("ACT",     22.40, 0.78,  size=0.60, thick=0.12)
     pb.add_silk_text("MMDEBUG", 9.00,  35.45, size=0.60, thick=0.12)
-    pb.add_silk_text("WCHLINK", 39.85, 0.70,  size=0.65, thick=0.12)
-    for jx, jlbl in [(33.50, "3V"), (36.04, "G"), (38.58, "D"), (41.12, "C"), (43.66, "R"), (46.20, "TX")]:
+    pb.add_silk_text("WCHLINK", 47.35, 0.70,  size=0.65, thick=0.12)
+    for jx, jlbl in [(41.00, "3V"), (43.54, "G"), (46.08, "D"), (48.62, "C"), (51.16, "R"), (53.70, "TX")]:
         pb.add_silk_text(jlbl, jx, 5.30, size=0.60, thick=0.12)
-    pb.add_silk_text("BOOT",    50.20, 7.45,  size=0.65, thick=0.12)
-    pb.fps["H2"].Reference().SetPosition(mm(41.80, 34.40))
+    pb.add_silk_text("BOOT",    58.20, 7.45,  size=0.65, thick=0.12)
+    pb.fps["H2"].Reference().SetPosition(mm(42.00, 34.40))
     pb.fps["H2"].Reference().SetTextSize(mm(0.65, 0.65))
-    pb.add_silk_text("HOST",    41.80, 35.80, size=0.65, thick=0.12)
-    pb.add_silk_text("v1.1",    47.70, 35.40, size=0.70, thick=0.12)
-    pb.add_silk_text("puck-fgh100mhaamd", 22.20, 34.60, size=0.65, thick=0.12)
+    pb.add_silk_text("HOST",    42.00, 35.65, size=0.65, thick=0.12)
+    pb.add_silk_text("v1.2",    59.60, 31.80, size=0.70, thick=0.12)
+    pb.add_silk_text("puck-fgh100mhaamd", 22.20, 35.15, size=0.65, thick=0.12)
 
     # Verify netlist completeness
     for (ref, pin), expected_net in pad_net.items():
