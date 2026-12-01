@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "puck_fgh100mhaamd")(type "KiCad")(uri "${KIPRJMOD}/libs/puck_fgh100mhaamd.kicad_sym")(options "")(descr "Local symbols for puck-fgh100mhaamd"))
+)

@@ -1,0 +1,19 @@
+# KiCad local state, locks, caches, and backups
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.lck
+~*.lck
+_autosave-*
+*.bak
+*.000
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Intermediate build / routing / report outputs
+# (Final outputs in out/gerbers/, out/bom/, out/renders/*,
+# out/*-gerbers.zip, and out/*-schematic.pdf remain tracked.)
+out/freerouting/
+out/reports/
